@@ -1,78 +1,70 @@
-# 🤟 Sign Language Translator using Neural Networks & ML
+# Sign Language Translator (Browser ML)
 
-![Python](https://img.shields.io/badge/Language-Python-blue.svg)
-![Framework](https://img.shields.io/badge/Framework-TensorFlow%20%2F%20PyTorch-orange.svg)
-![Domain](https://img.shields.io/badge/Domain-Computer%20Vision%20%7C%20Deep%20Learning-green.svg)
-![Status](https://img.shields.io/badge/Status-In%20Progress-yellow.svg)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2017-f7df1e.svg)
+![TensorFlow.js](https://img.shields.io/badge/TensorFlow.js-MobileNet%20%2B%20KNN-ff6f00.svg)
+![ml5.js](https://img.shields.io/badge/ml5.js-0.3.1-purple.svg)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-## 📌 Project Overview
-This repository contains the code and methodology for a **Sign Language Translator** powered by deep learning. The goal of this project is to bridge the communication gap between the deaf/hard-of-hearing community and the general public by using Machine Learning (ML) and Computer Vision to automatically classify and translate sign language gestures into readable text.
+A web app that runs entirely in the browser. It recognises hand signs from a webcam with **transfer learning on MobileNet**, and translates typed English phrases into **Indian Sign Language (ISL)** GIFs. No server or GPU is needed, and nothing leaves the user's machine.
 
-This project demonstrates the end-to-end pipeline of an applied AI system, including dataset preprocessing, model training, evaluation, and inference.
+> **Credit:** This is my **CSE 499 capstone** adaptation of the open-source
+> Sign Language Translator by **Abhishek Gupta, Ansh Chhadva, Gladina Raymond and
+> Abdul Azim Rajmohamed** (Fr. Conceicao Institute of Technology, 2020–21), released under the
+> MIT License (see [LICENSE](LICENSE) and the in-app *About* page). The core models and UI are theirs.
 
-## 🎯 Key Objectives
-* **Gesture Recognition:** Accurately detect and extract hand landmarks/features from image or video data.
-* **Neural Network Classification:** Train a deep learning model (e.g., CNN or LSTM) to classify gestures into corresponding letters or words.
-* **Real-Time Inference (Optional):** Implement a pipeline that can process live webcam feeds and output translations on the fly.
+![Demo](docs/Videos/SLT-Practice-GIF.gif)
 
-## 🧠 Methodology & Architecture
-* **Data Processing:** The pipeline supports both image and video datasets (e.g., standard ASL Alphabet or custom video captures). Images are resized, normalized to a $[0, 1]$ range, and subjected to data augmentation techniques—such as random rotations, shearing, and zooming—to make the model resilient against varied backgrounds and lighting conditions.
-* **Feature Extraction:** To improve training efficiency, we utilize raw image frames and coordinate mapping. In advanced pipeline versions, external libraries like Google MediaPipe are leveraged to extract 21 precise 3D hand landmarks, reducing high-dimensional video data down to key physical joints.
-* **Model Architecture:** The core system employs a deep **Convolutional Neural Network (CNN)** for static alphabet classification, utilizing sequential 2D convolutional layers, batch normalization, max-pooling, and dropout for regularization. For time-series, dynamic gestural translations, an **LSTM (Long Short-Term Memory)** network layer is stacked over the feature extractor to capture spatial-temporal context.
-* **System Integration:** To enable real-time, scalable data streaming from multiple client applications (Android, iOS, Web), the application integrates a **RabbitMQ** message broker engine. For persistent storage, user profile and authentication tokens utilize a structured **MySQL** database, while dynamic gesture profiles and dictionary location data utilize **MongoDB**.
+## Features
 
-## 📁 Repository Structure
+| Page | What it does | How |
+|------|--------------|-----|
+| **Home** (`index.html`) | Type a phrase or click a common one to see the ISL sign; finger-spell any word letter by letter | Keyword lookup into a GIF library (`static/ISL_Gifs`, `static/letters`) |
+| **Practice** (`templates/Model.html`) | Sign in front of the webcam and get live predictions for 21 supported signs (A–Y letters, *Hello*, *Good*, *Bad*, *I love you*…) | ml5.js `featureExtractor('MobileNet')` with a pre-trained classification head (`model.json` + `model.weights.bin`) |
+| **Train** (`templates/Training.html`) | Create your own sign classes, capture examples from the webcam, and train a classifier in seconds | TensorFlow.js MobileNet embeddings + `knn-classifier`; the trained model can be downloaded |
+
+## How the recognition works
+
+1. **Feature extraction:** each webcam frame is passed through MobileNet (pre-trained on ImageNet) and its penultimate-layer activations serve as an image embedding.
+2. **Few-shot classification:** a lightweight head learns from a handful of examples per sign. Practice mode uses a small trained neural head; Train mode uses k-nearest neighbours over the embeddings.
+3. **Inference:** predictions and confidence update live, all client-side in WebGL.
+
+## Run locally
+
+The webcam needs a secure context, so serve the folder over `localhost` rather than opening the file directly:
+
+```bash
+git clone https://github.com/majorrip/sign-language-translator.git
+cd sign-language-translator
+python -m http.server 8000
+# open http://localhost:8000
+```
+
+## Project structure
+
 ```text
-SignLanguageTranslator/
-│
-├── data/                    # (Ignored) Raw and processed datasets
-├── src/                     # Main source code
-│   ├── preprocess.py        # Data cleaning, augmentation, and landmark extraction
-│   ├── build_model.py       # Neural network architecture definition
-│   ├── train.py             # Training loop and hyperparameter configuration
-│   └── inference.py         # Code to test the model on new images/video
-├── notebooks/               # Jupyter notebooks for exploratory data analysis (EDA)
-├── models/                  # Saved weights and trained model files (.h5, .pth)
-├── requirements.txt         # Python dependencies
-└── README.md                # Project documentation
+.
+├── index.html               # Home: text → ISL GIF translator
+├── templates/
+│   ├── Model.html           # Practice: live webcam recognition
+│   ├── Training.html        # Train your own signs (MobileNet + KNN)
+│   ├── About.html           # Original project team
+│   ├── js/                  # tutorial.js, train.js, main.js
+│   ├── model.json           # Pre-trained classifier head
+│   └── model.weights.bin
+├── static/
+│   ├── ISL_Gifs/            # Phrase GIFs
+│   ├── letters/             # A–Z finger-spelling GIFs
+│   └── js/sketch.js         # ml5.js practice-mode logic
+├── docs/                    # Images and demo GIFs used by the site
+└── temp/                    # Earlier experiments (Python speech-to-sign prototype)
 ```
-🛠️ Environment Setup & Installation
-Clone the repository:
 
-```Bash
-git clone https://github.com/majorrip/SignLanguageTranslatorUsingNeuralNetworkAndMachineLearning.git
-cd SignLanguageTranslatorUsingNeuralNetworkAndMachineLearning
-```
-Create a virtual environment (Recommended):
+## Known limitations
 
-```Bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-Install the required dependencies:
+* Only 31 of the 86 phrase GIFs are included, so some quick-phrase buttons on the home page show no animation. Letter finger-spelling works for every word.
+* Recognition is per-frame image classification, so dynamic, multi-frame signs are out of scope.
+* Accuracy depends heavily on lighting, background and how similar your hand is to the training examples.
 
-```Bash
-pip install -r requirements.txt
-```
-(Note: Ensure you have the appropriate CUDA toolkit installed if you intend to train the model on a GPU).
+## License
 
-🚀 How to Run
-To train the model from scratch:
-
-```Bash
-python src/train.py --epochs 50 --batch_size 32
-```
-To run translation inference on a sample image/feed:
-
-```Bash
-python src/inference.py --input sample_image.jpg
-```
-📊 Results
-* Accuracy: Achieved a 95% validation accuracy on the testing/validation partition set.
-* Loss: Minimized categorical cross-entropy loss smoothly over 50 epochs without significant overfitting.
-
-🔮 Future Roadmap
-As a step toward advanced Machine Learning Systems (MLSys), future iterations of this project will focus on:
-
-* Sequential Translation: Moving from static alphabet recognition to full-sentence dynamic gesture recognition using Transformers or sequence-to-sequence LSTMs.
-* Edge Deployment: Quantizing and optimizing the neural network weights (e.g., using ONNX or TensorFlow Lite) so it can run efficiently on low-power edge devices like mobile phones or Raspberry Pis without requiring a dedicated heavy GPU.
+MIT, © 2020 Abhishek Gupta and contributors. See [LICENSE](LICENSE).
